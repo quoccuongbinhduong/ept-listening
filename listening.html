@@ -366,6 +366,32 @@ body.focus-mode .qpanel[data-part="2"] .obtn:hover div:nth-child(2) { filter: bl
 .star-btn.active{background:rgba(250,204,21,.16);border-color:#facc15;color:#facc15;box-shadow:0 0 10px rgba(250,204,21,.25);}
 .qdot.starred{position:relative;}
 .qdot.starred::after{content:'★';position:absolute;top:-3px;right:0;font-size:9px;color:#facc15;line-height:1;}
+
+/* MEMORY HUB & STUDY MODE */
+.study-toggle-btn{display:inline-flex;align-items:center;gap:5px;background:var(--surf2);border:1.5px solid var(--bdr);color:var(--txt);border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;margin-right:8px;user-select:none;}
+.study-toggle-btn:hover{border-color:#22c55e;color:#4ade80;}
+.study-toggle-btn.on{background:rgba(34,197,94,.18);border-color:#22c55e;color:#4ade80;box-shadow:0 0 14px rgba(34,197,94,.25);}
+.mem-banner{background:linear-gradient(135deg,rgba(34,197,94,.16),rgba(108,99,255,.18));border:1.5px solid rgba(34,197,94,.45);border-radius:var(--r);padding:16px 18px;margin:14px 0 18px;cursor:pointer;display:flex;align-items:center;gap:14px;transition:all .2s;}
+.mem-banner:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(34,197,94,.2);border-color:#4ade80;}
+.mem-icon{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,#22c55e,#10b981);display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0;box-shadow:0 4px 14px rgba(34,197,94,.35);}
+#memory-hub{display:none;animation:fadeUp .3s ease;}
+.mem-controls{background:var(--surf);border:1px solid var(--bdr);border-radius:var(--r);padding:14px;margin-bottom:14px;display:flex;flex-direction:column;gap:10px;}
+.mem-search{width:100%;padding:10px 14px;border-radius:9px;border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-size:13px;outline:none;}
+.mem-search:focus{border-color:var(--acc);}
+.mem-list{display:flex;flex-direction:column;gap:8px;}
+.mem-card{background:var(--surf);border:1px solid var(--bdr);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:7px;transition:border-color .15s;}
+.mem-card:hover{border-color:var(--acc);}
+.mem-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.mem-tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:rgba(108,99,255,.2);color:var(--acc2);}
+.mem-q{font-size:13.5px;font-weight:700;color:#fff;line-height:1.45;}
+.mem-q-tr{font-size:12px;color:var(--mut);font-weight:400;margin-top:2px;}
+.mem-ans-box{background:rgba(34,197,94,.11);border:1px solid rgba(34,197,94,.35);border-radius:9px;padding:9px 12px;transition:all .2s;position:relative;}
+.mem-ans-box.masked{filter:blur(6px);user-select:none;cursor:pointer;}
+.mem-ans-box.masked:hover{filter:blur(3px);}
+.mem-ans-main{font-size:13.5px;font-weight:700;color:#4ade80;line-height:1.45;}
+.mem-ans-tr{font-size:12px;color:#bbf7d0;margin-top:2px;}
+.mem-kw{font-size:11.5px;color:#facc15;margin-top:4px;line-height:1.4;}
+.mem-photo-thumb{width:120px;max-height:85px;object-fit:cover;border-radius:7px;border:1px solid var(--bdr);}
 </style>
 
 <script>
@@ -481,6 +507,14 @@ function trackUser(mssv, action, details) {
     <div class="sc"><div class="n">500</div><div class="l">Câu hỏi</div></div>
     <div class="sc"><div class="n">4</div><div class="l">Phần thi</div></div>
   </div>
+  <div class="mem-banner" onclick="openMemoryHub()">
+    <div class="mem-icon">⚡</div>
+    <div style="flex:1">
+      <div style="font-weight:800;font-size:15px;color:#4ade80;margin-bottom:3px;">Cấp Tốc 7 Ngày: Bảng Nhớ Nhanh & Flashcard 500 Câu</div>
+      <div style="font-size:12px;color:var(--txt);opacity:.9;">Tổng hợp 50 tranh Part 1 · 300 câu in chữ Part 3&4 · 150 câu Part 2 · Chế độ che đáp án tự dò bài & nghe 1 chạm</div>
+    </div>
+    <div style="font-size:20px;color:#4ade80;font-weight:800;">›</div>
+  </div>
   <div class="slbl">📚 Chọn bài thi</div>
   <div class="tgrid" id="tgrid"></div>
   <div class="slbl" style="margin-top:22px">📋 Cấu trúc bài Listening</div>
@@ -493,6 +527,40 @@ function trackUser(mssv, action, details) {
  </div>
 </div>
 
+<!-- MEMORY HUB (500 QUESTIONS FLASHCARD & QUICK TABLE) -->
+<div id="memory-hub">
+ <div class="wrap">
+  <div class="etbar">
+    <button class="bbk" onclick="closeMemoryHub()">← Trang chủ</button>
+    <div class="etitle">⚡ Bảng Nhớ Nhanh & Flashcard 500 Câu</div>
+    <button class="study-toggle-btn" id="btn-flashcard-mask" onclick="toggleFlashcardMask()" title="Che đáp án để tự dò bài, bấm vào từng câu để lật đáp án">🙈 Che đáp án (Tự dò)</button>
+  </div>
+  <div class="mem-controls">
+    <input type="text" id="mem-search-input" class="mem-search" placeholder="🔍 Tìm nhanh từ khóa câu hỏi hoặc đáp án (VD: secretary, restaurant, Monday, train...)" oninput="renderMemoryHub()"/>
+    <div class="ptabs" id="mem-test-tabs" style="margin-bottom:0;">
+      <div class="ptab on" data-mt="all" onclick="setMemTest('all', this)">Tất cả 5 Đề (500)</div>
+      <div class="ptab" data-mt="1" onclick="setMemTest('1', this)">Đề 1</div>
+      <div class="ptab" data-mt="2" onclick="setMemTest('2', this)">Đề 2</div>
+      <div class="ptab" data-mt="3" onclick="setMemTest('3', this)">Đề 3</div>
+      <div class="ptab" data-mt="4" onclick="setMemTest('4', this)">Đề 4</div>
+      <div class="ptab" data-mt="5" onclick="setMemTest('5', this)">Đề 5</div>
+    </div>
+    <div class="ptabs" id="mem-part-tabs" style="margin-bottom:0;">
+      <div class="ptab on" data-mp="p1" onclick="setMemPart('p1', this)">🖼️ 50 Tranh Part 1 (Dễ nhớ nhất)</div>
+      <div class="ptab" data-mp="p34" onclick="setMemPart('p34', this)">👀 Part 3 & 4 (300 câu có in chữ)</div>
+      <div class="ptab" data-mp="p2" onclick="setMemPart('p2', this)">🎧 Part 2 (150 câu Hỏi-Đáp)</div>
+      <div class="ptab" data-mp="all" onclick="setMemPart('all', this)">Tất cả các Part</div>
+      <div class="ptab" data-mp="star" onclick="setMemPart('star', this)" style="color:#facc15;border-color:rgba(250,204,21,.3)">⭐ Đã gắn sao</div>
+    </div>
+    <div style="font-size:12px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+      <span id="mem-count-lbl">Đang hiển thị: 50 câu</span>
+      <span>💡 <b>Mẹo ôn 7 ngày:</b> Bật <b>"🙈 Che đáp án"</b> để nhìn câu hỏi đoán đáp án, câu nào quên hãy bấm <b>☆ Gắn sao</b>!</span>
+    </div>
+  </div>
+  <div class="mem-list" id="mem-list"></div>
+ </div>
+</div>
+
 <!-- EXAM -->
 <div id="exam">
  <div class="wrap">
@@ -500,14 +568,15 @@ function trackUser(mssv, action, details) {
     <button class="bbk" id="bbk">← Trang chủ</button>
     <div class="etitle" id="etitle">Practice Test 1</div>
     
-    <div style="display:flex; align-items:center;">
+    <div style="display:flex; align-items:center; flex-wrap:wrap; gap:4px;">
+      <button class="study-toggle-btn" id="btn-study-mode" onclick="toggleStudyMode()" title="Hiện ngay Đáp án đúng + Từ khóa chốt + Giải thích để học thuộc nhanh">⚡ Học thuộc nhanh</button>
       <label class="focus-toggle" title="Ẩn Script và Đáp án Part 2 để luyện phản xạ">
         <input type="checkbox" id="focusToggle" onchange="toggleFocusMode()">
         <span class="focus-slider"></span>
         <span class="focus-lbl">Luyện Nghe</span>
       </label>
       <div class="sbadge" id="sbadge">Đã làm: <span id="sdone">0</span>/100</div>
-      <button class="bnav pri" id="top-submit" onclick="submit()" style="padding: 7px 15px; font-size: 13px; margin-left: 10px; cursor: pointer;">Nộp bài 📊</button>
+      <button class="bnav pri" id="top-submit" onclick="submit()" style="padding: 7px 15px; font-size: 13px; margin-left: 6px; cursor: pointer;">Nộp bài 📊</button>
     </div>
 
   </div>
@@ -936,12 +1005,14 @@ function buildMap() {
   updateBadge();
 }
 
+let isStudyMode = false;
+
 function setDot(d, q) {
   d.className = 'qdot';
   if (isStarred(q)) d.classList.add('starred');
   if (q === curQ) { d.classList.add('cur'); return; }
   if (ua[q]) {
-    if (isDone) {
+    if (isDone || isStudyMode) {
       const ca = (ANSWERS[String(curT)] || {})[String(q)];
       d.classList.add(ua[q] === ca ? 'ok' : 'no');
     } else { d.classList.add('ans'); }
@@ -985,8 +1056,8 @@ function renderQ(qn) {
   if (grp.length > 10) {
     gsBox.classList.remove('hidden');
     gsBody.innerHTML = fmtScript(grp);
-  } else if (isDone && (part.id === 1 || part.id === 2)) {
-    // Show transcript for Parts 1 & 2 when reviewing
+  } else if ((isDone || isStudyMode) && (part.id === 1 || part.id === 2)) {
+    // Show transcript for Parts 1 & 2 when reviewing or in Study Mode
     gsBox.classList.remove('hidden');
     let pScript = '';
     if (sd.text) pScript += `<div class="mb-2"><strong>Audio:</strong> ${sd.text}</div>`;
@@ -1028,7 +1099,7 @@ function renderQ(qn) {
     }
     const btn = document.createElement('button');
     btn.className = 'obtn';
-    if (isDone) {
+    if (isDone || isStudyMode) {
       if (letter === ca) btn.classList.add('ok');
       else if (letter === myAns && myAns !== ca) btn.classList.add('no');
     } else if (letter === myAns) {
@@ -1044,7 +1115,7 @@ function renderQ(qn) {
   const explBox = $('qexpl');
   const explContent = $('expl-content');
   if (explBox && explContent) {
-      if (isDone) {
+      if (isDone || isStudyMode) {
           explBox.classList.remove('hidden');
           const explNote = (qd && qd.e) ? qd.e : (sd && sd.e ? sd.e : '');
           if (explNote) {
@@ -1447,6 +1518,212 @@ function updateAudioToolsUI(q) {
       btnPin.style.color = isPinned ? '#60a5fa' : '';
     } catch(e) {}
   }
+}
+
+// ═══════════════════ STUDY MODE & 500-QUESTION MEMORY HUB ═════
+function toggleStudyMode() {
+  isStudyMode = !isStudyMode;
+  const btn = $('btn-study-mode');
+  if (btn) {
+    btn.classList.toggle('on', isStudyMode);
+    btn.innerHTML = isStudyMode ? '⚡ Đang bật Học thuộc' : '⚡ Học thuộc nhanh';
+  }
+  buildMap();
+  renderQ(curQ);
+  showToast(isStudyMode
+    ? '⚡ Đã bật Chế độ Học thuộc nhanh: Hiện sẵn Đáp án đúng + Từ khóa chốt!'
+    : '📝 Đã tắt Chế độ Học thuộc nhanh (Chế độ làm bài)');
+}
+
+let memTestFilter = 'all';
+let memPartFilter = 'p1';
+let memFlashcardMasked = false;
+
+function openMemoryHub() {
+  $('home').style.display = 'none';
+  $('exam').style.display = 'none';
+  $('result').style.display = 'none';
+  $('memory-hub').style.display = 'block';
+  renderMemoryHub();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function closeMemoryHub() {
+  $('memory-hub').style.display = 'none';
+  $('home').style.display = 'block';
+  renderHome();
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+
+function setMemTest(t, el) {
+  memTestFilter = t;
+  document.querySelectorAll('#mem-test-tabs .ptab').forEach(b => b.classList.remove('on'));
+  if (el) el.classList.add('on');
+  renderMemoryHub();
+}
+
+function setMemPart(p, el) {
+  memPartFilter = p;
+  document.querySelectorAll('#mem-part-tabs .ptab').forEach(b => b.classList.remove('on'));
+  if (el) el.classList.add('on');
+  renderMemoryHub();
+}
+
+function toggleFlashcardMask() {
+  memFlashcardMasked = !memFlashcardMasked;
+  const btn = $('btn-flashcard-mask');
+  if (btn) {
+    btn.classList.toggle('on', memFlashcardMasked);
+    btn.innerHTML = memFlashcardMasked ? '👁️ Đang che đáp án (Bấm câu để lật)' : '🙈 Che đáp án (Tự dò)';
+  }
+  document.querySelectorAll('.mem-ans-box').forEach(box => {
+    box.classList.toggle('masked', memFlashcardMasked);
+  });
+}
+
+function parseExplQuick(eText) {
+  if (!eText) return { qTr: '', aTr: '', kw: '' };
+  let qTr = '', aTr = '', kw = '';
+  let mode = '';
+  eText.split('\n').forEach(line => {
+    const ls = line.trim();
+    if (ls.startsWith('🎧 Câu hỏi:') || ls.startsWith('❓ Câu hỏi:')) mode = 'q';
+    else if (ls.startsWith('📌 Đáp án đúng:')) mode = 'a';
+    else if (ls.startsWith('→ Dịch:')) {
+      const tr = ls.replace('→ Dịch:', '').trim().replace(/^"|"$/g, '');
+      if (mode === 'q' && !qTr) qTr = tr;
+      else if (mode === 'a' && !aTr) aTr = tr;
+    } else if (ls.includes('🔑') && !kw) {
+      kw = ls;
+    } else if (ls.includes('🎙️ Câu chốt') && !kw) {
+      kw = ls;
+    }
+  });
+  return { qTr, aTr, kw };
+}
+
+function isStarredTestQ(t, q) {
+  try {
+    const all = JSON.parse(localStorage.getItem('ept_stars_v1') || '{}');
+    return (all[String(t)] || []).includes(q);
+  } catch(e) { return false; }
+}
+
+function toggleStarTestQ(t, q, btnEl) {
+  try {
+    const all = JSON.parse(localStorage.getItem('ept_stars_v1') || '{}');
+    const list = all[String(t)] || [];
+    const idx = list.indexOf(q);
+    if (idx >= 0) list.splice(idx, 1);
+    else { list.push(q); list.sort((a,b) => a - b); }
+    all[String(t)] = list;
+    localStorage.setItem('ept_stars_v1', JSON.stringify(all));
+    const on = list.includes(q);
+    if (btnEl) {
+      btnEl.classList.toggle('active', on);
+      btnEl.innerHTML = on ? '⭐ Đã sao' : '☆ Gắn sao';
+    }
+  } catch(e) {}
+}
+
+function jumpToQuestionFromHub(t, q) {
+  $('memory-hub').style.display = 'none';
+  isStudyMode = true;
+  const btn = $('btn-study-mode');
+  if (btn) {
+    btn.classList.add('on');
+    btn.innerHTML = '⚡ Đang bật Học thuộc';
+  }
+  startTest(t);
+  // Even if test was submitted, open exam screen directly at question q
+  $('result').style.display = 'none';
+  $('exam').style.display = 'block';
+  renderQ(q);
+  setTimeout(() => playQuestionAudio(q), 250);
+}
+
+function renderMemoryHub() {
+  const container = $('mem-list');
+  if (!container) return;
+  const query = (($('mem-search-input') || {}).value || '').trim().toLowerCase();
+  const tests = memTestFilter === 'all' ? [1, 2, 3, 4, 5] : [parseInt(memTestFilter)];
+  const letterMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
+  let html = '';
+  let count = 0;
+
+  tests.forEach(t => {
+    const tStr = String(t);
+    const tAns = ANSWERS[tStr] || {};
+    const tScripts = SCRIPTS[tStr] || {};
+    const tQuestions = (typeof QUESTIONS !== 'undefined' && QUESTIONS[tStr]) ? QUESTIONS[tStr] : {};
+    const tPhotos = (typeof PHOTOS !== 'undefined' && PHOTOS[tStr]) ? PHOTOS[tStr] : {};
+
+    for (let q = 1; q <= 100; q++) {
+      if (memPartFilter === 'p1' && q > 10) continue;
+      if (memPartFilter === 'p2' && (q < 11 || q > 40)) continue;
+      if (memPartFilter === 'p34' && q < 41) continue;
+      if (memPartFilter === 'star' && !isStarredTestQ(t, q)) continue;
+
+      const qStr = String(q);
+      const ca = tAns[qStr] || '?';
+      const sd = tScripts[qStr] || {};
+      const qd = tQuestions[qStr] || null;
+
+      let qText = '';
+      if (q <= 10) qText = `Tranh số ${q} (Part 1 - Đề ${t})`;
+      else if (qd && qd.q) qText = qd.q;
+      else if (sd.text) qText = sd.text;
+      else qText = `Câu ${q}`;
+
+      let aText = '';
+      if (qd && qd.o && ca in letterMap && qd.o[letterMap[ca]]) aText = qd.o[letterMap[ca]];
+      else if (sd.options && sd.options[ca]) aText = sd.options[ca];
+
+      const eRaw = (qd && qd.e) ? qd.e : (sd.e || '');
+      const { qTr, aTr, kw } = parseExplQuick(eRaw);
+
+      if (query) {
+        const hay = `${qText} ${qTr} ${aText} ${aTr} ${kw} đề ${t} câu ${q}`.toLowerCase();
+        if (!hay.includes(query)) continue;
+      }
+
+      count++;
+      const partName = q <= 10 ? '🖼️ Part 1 (Tranh)' : q <= 40 ? '💬 Part 2 (Hỏi-Đáp)' : q <= 70 ? '🗣️ Part 3 (Hội thoại)' : '📢 Part 4 (Độc thoại)';
+      const starred = isStarredTestQ(t, q);
+      const photoSrc = (q <= 10 && tPhotos[qStr]) ? tPhotos[qStr] : '';
+
+      html += `
+      <div class="mem-card">
+        <div class="mem-top">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <span class="mem-tag">Đề ${t} · Câu ${q}</span>
+            <span style="font-size:11px;color:var(--mut);font-weight:600;">${partName}</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button class="star-btn ${starred ? 'active' : ''}" onclick="toggleStarTestQ(${t}, ${q}, this)">${starred ? '⭐ Đã sao' : '☆ Gắn sao'}</button>
+            <button class="qa-btn" style="padding:3px 9px;font-size:11.5px;" onclick="jumpToQuestionFromHub(${t}, ${q})">🎧 Mở & Nghe câu này</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start;">
+          ${photoSrc ? `<img src="${photoSrc}" class="mem-photo-thumb" alt="Đề ${t} Câu ${q}"/>` : ''}
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
+            <div>
+              <div class="mem-q">${q <= 10 ? '📷 Nhìn hình chọn mô tả đúng:' : '❓ ' + qText}</div>
+              ${qTr ? `<div class="mem-q-tr">→ Dịch câu hỏi: "${qTr}"</div>` : ''}
+            </div>
+            <div class="mem-ans-box ${memFlashcardMasked ? 'masked' : ''}" onclick="this.classList.toggle('masked')" title="Bấm để Ẩn/Hiện đáp án">
+              <div class="mem-ans-main">✅ Đáp án ${ca}: "${aText}"</div>
+              ${aTr ? `<div class="mem-ans-tr">→ Dịch đáp án: "${aTr}"</div>` : ''}
+              ${kw ? `<div class="mem-kw">${kw}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>`;
+    }
+  });
+
+  $('mem-count-lbl').textContent = `Đang hiển thị: ${count} câu`;
+  container.innerHTML = count > 0 ? html : '<div style="text-align:center;padding:30px;color:var(--mut);font-size:13px;">Không tìm thấy câu hỏi nào khớp với bộ lọc hiện tại.</div>';
 }
 
 </script>
