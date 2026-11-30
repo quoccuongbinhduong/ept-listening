@@ -1,25 +1,23 @@
 @echo off
-echo ===================================
-echo   EPT LISTENING AUTO DEPLOYMENT
-echo ===================================
+chcp 65001 >nul
+echo ===================================================
+echo   EPT LISTENING - PUSH TO GITHUB (quoccuongbinhduong)
+echo ===================================================
 echo.
-echo 1. Preparing files...
-python prepare_deploy.py
+cd /d D:\EPT\Listening
+git add -A
+git commit -m "chore: clean up redundant scripts, temp OCR files, and duplicate JSONs" 2>nul
+echo Dang day du lieu len https://github.com/quoccuongbinhduong/ept-listening ...
+echo.
+git push origin HEAD:main
 if %errorlevel% neq 0 (
-    echo [ERROR] Failed to prepare files!
+    echo.
+    echo [LOI] Chua push duoc. Vui long kiem tra dang nhap GitHub.
     pause
     exit /b %errorlevel%
 )
-
 echo.
-echo 2. Committing and pushing to GitHub...
-cd /d D:\EPT\ept-deploy
-git add .
-git commit -m "Auto deploy website update"
-git push origin HEAD:main
-
-echo.
-echo ===================================
-echo   DEPLOYMENT COMPLETE!
-echo ===================================
+echo ===================================================
+echo   DA CAP NHAT THANH CONG LEN GITHUB!
+echo ===================================================
 pause

@@ -796,7 +796,7 @@ function startTest(t) {
   updateStarCount();
   const wrongTab = $('tab-wrong');
   if (wrongTab) wrongTab.style.display = isDone ? 'inline-block' : 'none';
-  document.querySelectorAll('.ptab').forEach((tb, i) => tb.classList.toggle('on', i === 0));
+  document.querySelectorAll('#ptabs .ptab').forEach((tb, i) => tb.classList.toggle('on', i === 0));
 
   if (isDone) {
     curQ = 1;
@@ -836,7 +836,7 @@ function skipAudio(seconds) {
 
 $('bplay').addEventListener('click', () => {
   if (!aud) return;
-  if (aud.paused) { aud.play(); $('bplay').textContent = '⏸'; }
+  if (aud.paused) { const p = aud.play(); if (p && p.catch) p.catch(()=>{}); $('bplay').textContent = '⏸'; }
   else { aud.pause(); $('bplay').textContent = '▶'; }
 });
 
@@ -870,7 +870,7 @@ document.addEventListener('keydown', e => {
     } else if (e.code === 'Space') {
       e.preventDefault();
       if (aud) {
-        if (aud.paused) { aud.play(); $('bplay').textContent = '⏸'; }
+        if (aud.paused) { const p = aud.play(); if (p && p.catch) p.catch(()=>{}); $('bplay').textContent = '⏸'; }
         else { aud.pause(); $('bplay').textContent = '▶'; }
       }
     } else if (e.code === 'KeyL') {
@@ -938,11 +938,12 @@ function updateStarCount() {
 }
 
 // ═══════════════════ PART & SMART FILTER ═══════════════════════
-document.querySelectorAll('.ptab').forEach(tab => {
+document.querySelectorAll('#ptabs .ptab').forEach(tab => {
   tab.addEventListener('click', () => {
     const pidAttr = tab.dataset.pid;
-    pf = (pidAttr === 'star' || pidAttr === 'wrong') ? pidAttr : parseInt(pidAttr);
-    document.querySelectorAll('.ptab').forEach(t => t.classList.remove('on'));
+    if (pidAttr === undefined) return;
+    pf = (pidAttr === 'star' || pidAttr === 'wrong') ? pidAttr : (parseInt(pidAttr) || 0);
+    document.querySelectorAll('#ptabs .ptab').forEach(t => t.classList.remove('on'));
     tab.classList.add('on');
     buildMap();
     if (pf === 'star') {
@@ -956,8 +957,8 @@ document.querySelectorAll('.ptab').forEach(tab => {
       }
       if (wrongList.length > 0 && !wrongList.includes(curQ)) renderQ(wrongList[0]);
     } else {
-      const s = pf === 0 ? 1 : PARTS[pf-1].s;
-      if (curQ < s || (pf !== 0 && curQ > PARTS[pf-1].e)) renderQ(s);
+      const s = (pf === 0 || !PARTS[pf-1]) ? 1 : PARTS[pf-1].s;
+      if (curQ < s || (pf !== 0 && PARTS[pf-1] && curQ > PARTS[pf-1].e)) renderQ(s);
     }
   });
 });
@@ -987,9 +988,10 @@ function buildMap() {
       return;
     }
   } else {
-    const pid = parseInt(pf);
-    const s = pid === 0 ? 1 : PARTS[pid-1].s;
-    const e = pid === 0 ? 100 : PARTS[pid-1].e;
+    const pid = parseInt(pf) || 0;
+    const partObj = (pid >= 1 && pid <= 4) ? PARTS[pid-1] : null;
+    const s = partObj ? partObj.s : 1;
+    const e = partObj ? partObj.e : 100;
     $('maplbl').textContent = `Câu ${s}–${e}`;
     for (let q = s; q <= e; q++) qList.push(q);
   }
@@ -1163,9 +1165,23 @@ function pick(qn, letter) {
   setTimeout(() => { if (qn < 100) nav(1); }, 350);
 }
 function nav(d) {
+  if (pf === 'star') {
+    const list = getStarredList();
+    const idx = list.indexOf(curQ);
+    if (idx >= 0 && idx + d >= 0 && idx + d < list.length) renderQ(list[idx + d]);
+    return;
+  }
+  if (pf === 'wrong') {
+    const ans = ANSWERS[String(curT)] || {};
+    const wrongList = [];
+    for (let q = 1; q <= 100; q++) if (ua[q] && ua[q] !== ans[String(q)]) wrongList.push(q);
+    const idx = wrongList.indexOf(curQ);
+    if (idx >= 0 && idx + d >= 0 && idx + d < wrongList.length) renderQ(wrongList[idx + d]);
+    return;
+  }
   const next = curQ + d;
   if (next < 1 || next > 100) return;
-  if (pf !== 0) { const p = PARTS[pf-1]; if (next < p.s || next > p.e) return; }
+  if (pf !== 0 && PARTS[pf-1]) { const p = PARTS[pf-1]; if (next < p.s || next > p.e) return; }
   renderQ(next);
 }
 function updateBadge() {
@@ -1424,10 +1440,19 @@ function getQuestionAudioRange(t, q) {
 function playQuestionAudio(q) {
   if (!aud) return;
   const range = getQuestionAudioRange(curT, q);
-  aud.currentTime = range.start;
-  aud.play();
-  $('bplay').textContent = '⏸';
-  showToast(`🎧 Đang phát Câu ${q} (${fmtT(range.start)} ➔ ${fmtT(range.end)})`);
+  const doSeekAndPlay = () => {
+    try { aud.currentTime = range.start; } catch(e) {}
+    const p = aud.play();
+    if (p && p.catch) p.catch(() => {});
+    $('bplay').textContent = '⏸';
+    showToast(`🎧 Đang phát Câu ${q} (${fmtT(range.start)} ➔ ${fmtT(range.end)})`);
+  };
+  if (aud.readyState >= 1) {
+    doSeekAndPlay();
+  } else {
+    aud.addEventListener('loadedmetadata', doSeekAndPlay, { once: true });
+    aud.load();
+  }
 }
 
 function toggleQuestionLoop(q) {
@@ -1442,9 +1467,10 @@ function toggleQuestionLoop(q) {
     loopQ = q;
     const range = getQuestionAudioRange(curT, q);
     if (aud.currentTime < range.start || aud.currentTime >= range.end) {
-      aud.currentTime = range.start;
+      try { aud.currentTime = range.start; } catch(e) {}
     }
-    aud.play();
+    const p = aud.play();
+    if (p && p.catch) p.catch(() => {});
     $('bplay').textContent = '⏸';
     updateAudioToolsUI(q);
     showToast(`🔁 Đang lặp vô tận Câu ${q} (${fmtT(range.start)} - ${fmtT(range.end)})!`);
@@ -1456,10 +1482,12 @@ function checkAudioLoop() {
   const range = getQuestionAudioRange(curT, loopQ);
   if (aud.currentTime >= range.end) {
     aud.currentTime = range.start;
-    aud.play();
+    const p = aud.play();
+    if (p && p.catch) p.catch(() => {});
   } else if (aud.currentTime < range.start - 2) {
     aud.currentTime = range.start;
-    aud.play();
+    const p = aud.play();
+    if (p && p.catch) p.catch(() => {});
   }
 }
 
