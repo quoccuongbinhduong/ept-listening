@@ -392,6 +392,23 @@ body.focus-mode .qpanel[data-part="2"] .obtn:hover div:nth-child(2) { filter: bl
 .mem-ans-tr{font-size:12px;color:#bbf7d0;margin-top:2px;}
 .mem-kw{font-size:11.5px;color:#facc15;margin-top:4px;line-height:1.4;}
 .mem-photo-thumb{width:120px;max-height:85px;object-fit:cover;border-radius:7px;border:1px solid var(--bdr);}
+.mem-card.playing{border-color:#22c55e!important;box-shadow:0 0 0 2px rgba(34,197,94,.28),0 6px 20px rgba(34,197,94,.16);background:rgba(34,197,94,.06);}
+.mem-play-btn{background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.5);color:#4ade80;border-radius:7px;padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:4px;transition:all .15s;}
+.mem-play-btn:hover{background:rgba(34,197,94,.28);transform:translateY(-1px);}
+.mem-play-btn.active{background:#22c55e;color:#052e16;border-color:#4ade80;box-shadow:0 0 12px rgba(34,197,94,.45);}
+.mem-loop-btn{background:var(--surf2);border:1px solid var(--bdr);color:var(--txt);border-radius:7px;padding:4px 8px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .15s;}
+.mem-loop-btn:hover{border-color:var(--acc);color:var(--acc2);}
+.mem-loop-btn.active{background:rgba(108,99,255,.25);border-color:var(--acc);color:var(--acc2);}
+.mem-player-bar{position:fixed;left:0;right:0;bottom:0;z-index:200;background:rgba(15,18,32,.96);backdrop-filter:blur(18px);border-top:1.5px solid rgba(34,197,94,.45);padding:10px 14px;box-shadow:0 -8px 30px rgba(0,0,0,.6);display:none;}
+.mem-player-bar.show{display:block;animation:fadeUp .2s ease;}
+.mem-player-inner{max-width:820px;margin:0 auto;display:flex;flex-direction:column;gap:7px;}
+.mem-player-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.mem-p-info{font-size:12px;font-weight:700;color:#4ade80;flex:1;min-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mem-p-btn{background:var(--surf2);border:1px solid var(--bdr);color:var(--txt);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;transition:all .15s;}
+.mem-p-btn:hover{border-color:var(--acc);color:var(--acc2);}
+.mem-p-btn.on{background:rgba(34,197,94,.22);border-color:#22c55e;color:#4ade80;}
+.mem-p-btn.pri{background:linear-gradient(135deg,#22c55e,#10b981);border:none;color:#052e16;}
+#memory-hub .wrap{padding-bottom:135px;}
 </style>
 
 <script>
@@ -552,12 +569,40 @@ function trackUser(mssv, action, details) {
       <div class="ptab" data-mp="all" onclick="setMemPart('all', this)">Tất cả các Part</div>
       <div class="ptab" data-mp="star" onclick="setMemPart('star', this)" style="color:#facc15;border-color:rgba(250,204,21,.3)">⭐ Đã gắn sao</div>
     </div>
-    <div style="font-size:12px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+    <div style="font-size:12px;color:var(--mut);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
       <span id="mem-count-lbl">Đang hiển thị: 50 câu</span>
-      <span>💡 <b>Mẹo ôn 7 ngày:</b> Bật <b>"🙈 Che đáp án"</b> để nhìn câu hỏi đoán đáp án, câu nào quên hãy bấm <b>☆ Gắn sao</b>!</span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+        <button class="mem-play-btn" id="btn-mem-play-all" onclick="playMemoryListContinuous()">▶ Nghe liên tục danh sách này</button>
+        <button class="mem-loop-btn active" id="btn-mem-autonext-top" onclick="toggleMemAutoNext()" title="Tự động chuyển sang câu tiếp theo khi nghe xong">⏭ Tự chuyển câu: BẬT</button>
+      </div>
     </div>
+    <div style="font-size:11.5px;color:var(--mut);">💡 <b>Mẹo ôn 7 ngày:</b> Bấm <b>"▶ Nghe tại đây"</b> ngay trên từng thẻ gợi ý để vừa nghe vừa nhớ (không cần thoát ra), hoặc bật <b>"🙈 Che đáp án"</b> để tự dò!</div>
   </div>
   <div class="mem-list" id="mem-list"></div>
+ </div>
+ <audio id="mem-aud" preload="auto"></audio>
+ <div class="mem-player-bar" id="mem-player-bar">
+  <div class="mem-player-inner">
+    <div class="mem-player-row">
+      <div class="mem-p-info" id="mem-p-title">🎧 Sẵn sàng phát âm thanh...</div>
+      <span style="font-size:11px;color:var(--mut);font-variant-numeric:tabular-nums;" id="mem-p-time">0:00 / 0:00</span>
+      <button class="mem-p-btn" onclick="stopMemAudio()" title="Đóng trình phát" style="color:#f87171;border-color:rgba(239,68,68,.35);">⏹ Dừng</button>
+    </div>
+    <div class="mem-player-row">
+      <button class="mem-p-btn" onclick="skipMemAudio(-5)">⏪ -5s</button>
+      <button class="mem-p-btn pri" id="mem-p-playbtn" onclick="toggleMemPlayPause()">⏸ Tạm dừng</button>
+      <button class="mem-p-btn" onclick="skipMemAudio(5)">+5s ⏩</button>
+      <button class="mem-p-btn" id="mem-p-loopbtn" onclick="toggleMemLoopCurrent()">🔁 Lặp câu</button>
+      <button class="mem-p-btn on" id="mem-p-autobtn" onclick="toggleMemAutoNext()">⏭ Tự tiếp</button>
+      <div style="display:flex;gap:4px;margin-left:auto;align-items:center;">
+        <span style="font-size:10.5px;color:var(--mut);">Tốc độ:</span>
+        <button class="mem-p-btn mem-spd-btn" data-mspd="0.75" onclick="setMemSpeed(0.75)">0.75×</button>
+        <button class="mem-p-btn mem-spd-btn on" data-mspd="1" onclick="setMemSpeed(1)">1×</button>
+        <button class="mem-p-btn mem-spd-btn" data-mspd="1.25" onclick="setMemSpeed(1.25)">1.25×</button>
+        <button class="mem-p-btn mem-spd-btn" data-mspd="1.5" onclick="setMemSpeed(1.5)">1.5×</button>
+      </div>
+    </div>
+  </div>
  </div>
 </div>
 
@@ -1410,7 +1455,9 @@ function getQuestionAudioRange(t, q) {
 
   // 2. Check exact transcribed timestamp
   if (typeof TIMESTAMPS !== 'undefined' && TIMESTAMPS[String(t)] && TIMESTAMPS[String(t)][String(q)]) {
-    return TIMESTAMPS[String(t)][String(q)];
+    const ts = TIMESTAMPS[String(t)][String(q)];
+    const safeEnd = (ts.end && ts.end > ts.start + 1) ? ts.end : (ts.start + (q <= 10 ? 32 : q <= 40 ? 24 : 68));
+    return { start: ts.start, end: safeEnd, group: ts.group };
   }
 
   // Standard estimated timing model for TOEIC/EPT 45-min audio
@@ -1566,8 +1613,233 @@ function toggleStudyMode() {
 let memTestFilter = 'all';
 let memPartFilter = 'p1';
 let memFlashcardMasked = false;
+let memVisibleList = [];
+let memAud = null;
+let memPlayingT = null;
+let memPlayingQ = null;
+let memPlayingRange = null;
+let memLoopCurrent = false;
+let memAutoNext = true;
+let memSpeed = 1;
+let memLoadedTest = null;
+
+function initMemAudio() {
+  if (memAud) return memAud;
+  memAud = $('mem-aud');
+  if (!memAud) return null;
+  memAud.ontimeupdate = () => {
+    if (!memPlayingRange || memAud.paused) return;
+    const cur = memAud.currentTime || 0;
+    const tEl = $('mem-p-time');
+    if (tEl) tEl.textContent = `${fmtT(cur)} / ${fmtT(memPlayingRange.end)}`;
+    if (cur >= memPlayingRange.end - 0.15) {
+      if (memLoopCurrent) {
+        memAud.currentTime = memPlayingRange.start;
+        const p = memAud.play();
+        if (p && p.catch) p.catch(() => {});
+      } else if (memAutoNext) {
+        playNextMemItem();
+      } else {
+        memAud.pause();
+        updateMemPlayerUI();
+      }
+    }
+  };
+  memAud.onplay = () => updateMemPlayerUI();
+  memAud.onpause = () => updateMemPlayerUI();
+  return memAud;
+}
+
+function playMemAudio(t, q, forceLoop) {
+  const mAud = initMemAudio();
+  if (!mAud) return;
+  if (aud && !aud.paused) { aud.pause(); if ($('bplay')) $('bplay').textContent = '▶'; }
+
+  // If clicking play on the exact same question (and not toggling loop), toggle pause/resume
+  if (forceLoop === undefined && memPlayingT === t && memPlayingQ === q) {
+    if (mAud.paused) {
+      if (memPlayingRange && (mAud.currentTime < memPlayingRange.start || mAud.currentTime >= memPlayingRange.end - 0.2)) {
+        mAud.currentTime = memPlayingRange.start;
+      }
+      const p = mAud.play();
+      if (p && p.catch) p.catch(() => {});
+    } else {
+      mAud.pause();
+    }
+    updateMemPlayerUI();
+    return;
+  }
+
+  if (forceLoop !== undefined) {
+    memLoopCurrent = (memPlayingT === t && memPlayingQ === q && memLoopCurrent) ? false : !!forceLoop;
+  }
+
+  memPlayingT = t;
+  memPlayingQ = q;
+  memPlayingRange = getQuestionAudioRange(t, q);
+
+  const bar = $('mem-player-bar');
+  if (bar) bar.classList.add('show');
+
+  const startPlayback = () => {
+    try { mAud.currentTime = memPlayingRange.start; } catch(e) {}
+    mAud.playbackRate = memSpeed;
+    const p = mAud.play();
+    if (p && p.catch) p.catch(() => {});
+    updateMemPlayerUI();
+  };
+
+  if (memLoadedTest !== t || !mAud.src) {
+    memLoadedTest = t;
+    mAud.src = AUDIO_PATH[t];
+    mAud.playbackRate = memSpeed;
+    mAud.addEventListener('loadedmetadata', startPlayback, { once: true });
+    mAud.load();
+    updateMemPlayerUI();
+    showToast(`⏳ Đang tải Audio Đề ${t} – Câu ${q}...`);
+  } else if (mAud.readyState >= 1) {
+    startPlayback();
+  } else {
+    mAud.addEventListener('loadedmetadata', startPlayback, { once: true });
+  }
+
+  const card = $(`mem-card-${t}-${q}`);
+  if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function playNextMemItem() {
+  if (!memVisibleList.length || memPlayingT === null) {
+    stopMemAudio();
+    return;
+  }
+  const idx = memVisibleList.findIndex(item => item.t === memPlayingT && item.q === memPlayingQ);
+  if (idx < 0) {
+    stopMemAudio();
+    return;
+  }
+  // Find next item that doesn't share the exact same audio start/end (for Part 3 & 4 groups of 3)
+  let nextIdx = idx + 1;
+  while (nextIdx < memVisibleList.length) {
+    const cand = memVisibleList[nextIdx];
+    const candRange = getQuestionAudioRange(cand.t, cand.q);
+    if (cand.t !== memPlayingT || !memPlayingRange || Math.abs(candRange.start - memPlayingRange.start) > 1) {
+      playMemAudio(cand.t, cand.q, false);
+      return;
+    }
+    nextIdx++;
+  }
+  showToast('✅ Đã nghe hết danh sách đang lọc!');
+  if (memAud) memAud.pause();
+  updateMemPlayerUI();
+}
+
+function playMemoryListContinuous() {
+  if (!memVisibleList.length) {
+    showToast('⚠️ Danh sách hiện tại đang trống!');
+    return;
+  }
+  memAutoNext = true;
+  memLoopCurrent = false;
+  syncMemAutoNextUI();
+  const first = memVisibleList[0];
+  playMemAudio(first.t, first.q, false);
+  showToast(`▶ Bắt đầu nghe liên tục từ Đề ${first.t} – Câu ${first.q}`);
+}
+
+function toggleMemPlayPause() {
+  const mAud = initMemAudio();
+  if (!mAud || memPlayingT === null) return;
+  if (mAud.paused) {
+    const p = mAud.play();
+    if (p && p.catch) p.catch(() => {});
+  } else {
+    mAud.pause();
+  }
+  updateMemPlayerUI();
+}
+
+function toggleMemLoopCurrent() {
+  memLoopCurrent = !memLoopCurrent;
+  updateMemPlayerUI();
+  showToast(memLoopCurrent ? '🔁 Đã bật lặp câu hiện tại' : '⏹ Đã tắt lặp câu');
+}
+
+function syncMemAutoNextUI() {
+  const b1 = $('mem-p-autobtn');
+  if (b1) b1.classList.toggle('on', memAutoNext);
+  const b2 = $('btn-mem-autonext-top');
+  if (b2) {
+    b2.classList.toggle('active', memAutoNext);
+    b2.textContent = memAutoNext ? '⏭ Tự chuyển câu: BẬT' : '⏭ Tự chuyển câu: TẮT';
+  }
+}
+
+function toggleMemAutoNext() {
+  memAutoNext = !memAutoNext;
+  syncMemAutoNextUI();
+  showToast(memAutoNext ? '⏭ Tự động chuyển sang câu tiếp theo: BẬT' : '⏹ Tự động chuyển câu: TẮT');
+}
+
+function setMemSpeed(s) {
+  memSpeed = s;
+  if (memAud) memAud.playbackRate = s;
+  document.querySelectorAll('.mem-spd-btn').forEach(b => {
+    b.classList.toggle('on', parseFloat(b.dataset.mspd) === s);
+  });
+}
+
+function skipMemAudio(sec) {
+  if (!memAud || !memPlayingRange) return;
+  const target = Math.max(memPlayingRange.start, Math.min(memPlayingRange.end - 0.5, (memAud.currentTime || 0) + sec));
+  memAud.currentTime = target;
+}
+
+function stopMemAudio() {
+  if (memAud) memAud.pause();
+  memPlayingT = null;
+  memPlayingQ = null;
+  memPlayingRange = null;
+  memLoopCurrent = false;
+  const bar = $('mem-player-bar');
+  if (bar) bar.classList.remove('show');
+  updateMemPlayerUI();
+}
+
+function updateMemPlayerUI() {
+  const isPlaying = memAud && !memAud.paused && memPlayingT !== null;
+  const pBtn = $('mem-p-playbtn');
+  if (pBtn) pBtn.innerHTML = isPlaying ? '⏸ Tạm dừng' : '▶ Tiếp tục';
+  const lBtn = $('mem-p-loopbtn');
+  if (lBtn) lBtn.classList.toggle('on', memLoopCurrent);
+  const titleEl = $('mem-p-title');
+  if (titleEl && memPlayingT !== null) {
+    const grpTxt = (memPlayingRange && memPlayingRange.group) ? ` (Nhóm ${memPlayingRange.group})` : '';
+    titleEl.textContent = `${isPlaying ? '🔊' : '⏸'} Đề ${memPlayingT} · Câu ${memPlayingQ}${grpTxt}`;
+  }
+  syncMemAutoNextUI();
+
+  document.querySelectorAll('.mem-card.playing').forEach(el => el.classList.remove('playing'));
+  document.querySelectorAll('.mem-play-btn.active').forEach(el => {
+    el.classList.remove('active');
+    el.innerHTML = '▶ Nghe tại đây';
+  });
+  document.querySelectorAll('.mem-loop-btn.active[data-loopcard]').forEach(el => el.classList.remove('active'));
+
+  if (memPlayingT !== null && memPlayingQ !== null) {
+    const card = $(`mem-card-${memPlayingT}-${memPlayingQ}`);
+    if (card) card.classList.add('playing');
+    const cPlay = $(`mem-play-${memPlayingT}-${memPlayingQ}`);
+    if (cPlay) {
+      cPlay.classList.toggle('active', isPlaying);
+      cPlay.innerHTML = isPlaying ? '⏸ Đang phát' : '▶ Nghe tại đây';
+    }
+    const cLoop = $(`mem-loop-${memPlayingT}-${memPlayingQ}`);
+    if (cLoop && memLoopCurrent) cLoop.classList.add('active');
+  }
+}
 
 function openMemoryHub() {
+  if (aud && !aud.paused) { aud.pause(); if ($('bplay')) $('bplay').textContent = '▶'; }
   $('home').style.display = 'none';
   $('exam').style.display = 'none';
   $('result').style.display = 'none';
@@ -1577,6 +1849,7 @@ function openMemoryHub() {
 }
 
 function closeMemoryHub() {
+  stopMemAudio();
   $('memory-hub').style.display = 'none';
   $('home').style.display = 'block';
   renderHome();
@@ -1655,6 +1928,7 @@ function toggleStarTestQ(t, q, btnEl) {
 }
 
 function jumpToQuestionFromHub(t, q) {
+  stopMemAudio();
   $('memory-hub').style.display = 'none';
   isStudyMode = true;
   const btn = $('btn-study-mode');
@@ -1678,6 +1952,7 @@ function renderMemoryHub() {
   const letterMap = { 'A': 0, 'B': 1, 'C': 2, 'D': 3 };
   let html = '';
   let count = 0;
+  memVisibleList = [];
 
   tests.forEach(t => {
     const tStr = String(t);
@@ -1716,24 +1991,28 @@ function renderMemoryHub() {
       }
 
       count++;
+      memVisibleList.push({ t, q });
       const partName = q <= 10 ? '🖼️ Part 1 (Tranh)' : q <= 40 ? '💬 Part 2 (Hỏi-Đáp)' : q <= 70 ? '🗣️ Part 3 (Hội thoại)' : '📢 Part 4 (Độc thoại)';
       const starred = isStarredTestQ(t, q);
       const photoSrc = (q <= 10 && tPhotos[qStr]) ? tPhotos[qStr] : '';
+      const isThisPlaying = memAud && !memAud.paused && memPlayingT === t && memPlayingQ === q;
 
       html += `
-      <div class="mem-card">
+      <div class="mem-card ${isThisPlaying ? 'playing' : ''}" id="mem-card-${t}-${q}">
         <div class="mem-top">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <span class="mem-tag">Đề ${t} · Câu ${q}</span>
             <span style="font-size:11px;color:var(--mut);font-weight:600;">${partName}</span>
           </div>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <button class="star-btn ${starred ? 'active' : ''}" onclick="toggleStarTestQ(${t}, ${q}, this)">${starred ? '⭐ Đã sao' : '☆ Gắn sao'}</button>
-            <button class="qa-btn" style="padding:3px 9px;font-size:11.5px;" onclick="jumpToQuestionFromHub(${t}, ${q})">🎧 Mở & Nghe câu này</button>
+          <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+            <button class="mem-play-btn ${isThisPlaying ? 'active' : ''}" id="mem-play-${t}-${q}" onclick="playMemAudio(${t}, ${q})" title="Phát ngay đoạn âm thanh của câu này tại đây">${isThisPlaying ? '⏸ Đang phát' : '▶ Nghe tại đây'}</button>
+            <button class="mem-loop-btn ${memLoopCurrent && memPlayingT===t && memPlayingQ===q ? 'active' : ''}" id="mem-loop-${t}-${q}" data-loopcard="1" onclick="playMemAudio(${t}, ${q}, true)" title="Lặp đi lặp lại riêng câu này tại đây">🔁 Lặp</button>
+            <button class="star-btn ${starred ? 'active' : ''}" onclick="toggleStarTestQ(${t}, ${q}, this)">${starred ? '⭐ Đã sao' : '☆ Sao'}</button>
+            <button class="mem-loop-btn" onclick="jumpToQuestionFromHub(${t}, ${q})" title="Mở câu này trong giao diện Đề thi đầy đủ">↗ Mở đề</button>
           </div>
         </div>
         <div style="display:flex;gap:12px;align-items:flex-start;">
-          ${photoSrc ? `<img src="${photoSrc}" class="mem-photo-thumb" alt="Đề ${t} Câu ${q}"/>` : ''}
+          ${photoSrc ? `<img src="${photoSrc}" class="mem-photo-thumb" style="cursor:pointer;" onclick="playMemAudio(${t}, ${q})" title="Bấm vào ảnh để nghe ngay câu này" alt="Đề ${t} Câu ${q}"/>` : ''}
           <div style="flex:1;display:flex;flex-direction:column;gap:6px;">
             <div>
               <div class="mem-q">${q <= 10 ? '📷 Nhìn hình chọn mô tả đúng:' : '❓ ' + qText}</div>

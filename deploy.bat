@@ -6,7 +6,7 @@ echo ===================================================
 echo.
 cd /d D:\EPT\Listening
 git add -A
-git commit -m "chore: clean up redundant scripts, temp OCR files, and duplicate JSONs" 2>nul
+git commit -m "feat: inline audio player, loop, and auto-next right inside Memory Hub" 2>nul
 echo Dang day du lieu len https://github.com/quoccuongbinhduong/ept-listening ...
 echo.
 git push origin HEAD:main
