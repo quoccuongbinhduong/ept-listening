@@ -6,7 +6,7 @@ echo ===================================================
 echo.
 cd /d D:\EPT\Listening
 git add -A
-git commit -m "feat: add active recall quiz mode, 500-question mastery tracker, and clean trigger keywords" 2>nul
+git commit -m "fix: clean all 300 Part 3-4 transcripts, fix 172 mismatched explanations, and highlight clue sentence in transcript" 2>nul
 echo Dang day du lieu len https://github.com/quoccuongbinhduong/ept-listening ...
 echo.
 git push origin HEAD:main
