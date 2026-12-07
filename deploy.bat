@@ -6,7 +6,7 @@ echo ===================================================
 echo.
 cd /d D:\EPT\Listening
 git add -A
-git commit -m "feat: add 500-question Hear-to-Choose trigger badges, 7+ formula panel, and full-size zoomable Part 1 photos" 2>nul
+git commit -m "feat: add active recall quiz mode, 500-question mastery tracker, and clean trigger keywords" 2>nul
 echo Dang day du lieu len https://github.com/quoccuongbinhduong/ept-listening ...
 echo.
 git push origin HEAD:main
